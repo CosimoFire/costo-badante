@@ -20,6 +20,12 @@
 .sl output{font-weight:600;white-space:nowrap;min-width:8.5em;font-variant-numeric:tabular-nums}
 button:focus-visible,input:focus-visible,.row:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .r-big{margin-top:22px}
+.mix{margin:14px 0 0}
+.mix__bar{display:flex;gap:2px;height:10px}
+.mix__bar i{display:block;height:100%;transition:flex-grow .35s ease}
+.mix__bar i:first-child{border-radius:2px 0 0 2px}.mix__bar i:last-child{border-radius:0 2px 2px 0}
+.mix__lab{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--ink-2);margin-top:5px;font-variant-numeric:tabular-nums}
+.mix__lab b{color:var(--ink);font-weight:600}
 .row{cursor:pointer}
 .row:focus{outline:none}
 .det{font-size:13.5px;line-height:1.45;margin:10px 0 0;padding:10px 12px;border-left:2px solid var(--blue)}
@@ -55,6 +61,8 @@ details p{margin:0 0 10px;font-size:13.5px;line-height:1.45}
     <span class="r-big__num" id="big-num">&nbsp;</span>
     <span class="r-big__label" id="big-label"></span>
   </div>
+
+  <div class="mix" id="mix" aria-hidden="true"><div class="mix__bar"><i id="mixA" style="background:var(--blue)"></i><i id="mixB" style="background:var(--blue-4)"></i></div><div class="mix__lab"><span><b id="mixAp"></b> stipendio</span><span><b id="mixBp"></b> contributi e accantonamenti</span></div></div>
 
   <figure class="r-chart" id="voci" style="margin-top:18px">
     <p class="r-chart__head">Le voci del costo</p>
@@ -102,6 +110,9 @@ details p{margin:0 0 10px;font-size:13.5px;line-height:1.45}
     function updateBig(phase) {
       var data = calc(sc), tot = sum(data), d = monthly ? 12 : 1, el = d3.select("#big-num");
       d3.select("#big-label").text((monthly ? "euro al mese, " + f0(tot) + " all’anno" : "euro all’anno, " + f0(tot / 12) + " al mese") + (sc ? ", con " + sc * 2 + " anni di servizio" : ""));
+      var a = data[0].v / tot;
+      d3.select("#mixA").style("flex-grow", a); d3.select("#mixB").style("flex-grow", 1 - a);
+      d3.select("#mixAp").text(R.pct(a, 0)); d3.select("#mixBp").text(R.pct(1 - a, 0));
       if (phase === "play") R.countUp(el, tot / d, f0, "play"); else el.text(f0(tot / d));
     }
 
