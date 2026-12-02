@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quanto costa una badante – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin:22px 0 0;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.seg button{font:600 14px var(--sans);border:0;background:transparent;color:var(--ink);padding:0 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.sl{display:flex;align-items:center;gap:10px;flex:1 1 260px}
+.sl input{flex:1;accent-color:var(--blue);min-height:40px}
+.sl output{font-weight:600;white-space:nowrap;min-width:8.5em;font-variant-numeric:tabular-nums}
+button:focus-visible,input:focus-visible,.row:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.r-big{margin-top:22px}
+.row{cursor:pointer}
+.row:focus{outline:none}
+.det{font-size:13.5px;line-height:1.45;margin:10px 0 0;padding:10px 12px;border-left:2px solid var(--blue)}
+.det b{display:block;margin-bottom:2px}
+.det em{display:block;font-style:normal;color:var(--ink-2);margin-top:4px;font-variant-numeric:tabular-nums}
+.r-hint{font-size:12px;color:var(--ink-2);margin:4px 0 0}
+.r-h2{font:600 14px var(--sans);margin:26px 0 2px;padding-top:14px;border-top:1px solid var(--rule)}
+details{border-bottom:1px solid var(--rule)}
+summary{cursor:pointer;padding:10px 0;font-size:14px;display:flex;justify-content:space-between;gap:12px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--ink-2);font-weight:600}
+details[open] summary::after{content:"–"}
+details p{margin:0 0 10px;font-size:13.5px;line-height:1.45}
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Una badante convivente costa quasi 20mila euro l’anno</h1>
+    <p class="r-sub">Costo per la famiglia di una badante convivente a tempo pieno (54 ore settimanali), livello CS del contratto del lavoro domestico. Valori 2026 in euro</p>
+  </header>
+
+  <div class="ctrl">
+    <div class="seg" role="group" aria-label="Periodo">
+      <button id="bA" aria-pressed="true">All’anno</button><button id="bM" aria-pressed="false">Al mese</button>
+    </div>
+    <label class="sl" for="sc"><span>Anzianità</span>
+      <input id="sc" type="range" min="0" max="7" step="1" value="0">
+      <output id="scv" for="sc">nessuno scatto</output></label>
+  </div>
+
+  <div class="r-big" id="big">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="voci" style="margin-top:18px">
+    <p class="r-chart__head">Le voci del costo</p>
+    <p class="r-chart__sub">Tocca una barra per vedere come si calcola</p>
+  </figure>
+  <div id="det"></div>
+
+  <h2 class="r-h2">Cosa non è compreso</h2>
+  <div id="extra"></div>
+
+  <p class="r-note">Contributi Inps e Cassa colf: solo la quota a carico della famiglia. Il valore convenzionale di vitto e alloggio entra nel calcolo di tredicesima e Tfr ma non è sommato al totale. Il Tfr matura ogni anno e si paga alla fine del rapporto.</p>
+  <footer class="r-foot">
+    <span>Fonte: Ccnl lavoro domestico, ministero del Lavoro, Inps (circ. 9/2026)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var f0 = function (v) { return fmt(v, 0); }, f2 = function (v) { return fmt(v, 2); };
+  var monthly = false, sc = 0, sel = null;
+
+  R.loadCSV("../data/parametri.csv").then(function (rows) {
+    var P = {}; rows.forEach(function (r) { P[r["Parametro"]] = R.num(r["Valore"]); });
+    var MIN = P["Minimo mensile"], VA = P["Vitto e alloggio mensile"], ORE = P["Ore annue"],
+        INPS = P["Inps orario"], CAS = P["Cassa colf oraria"], SC = P["Scatto"];
+
+    function calc(n) {
+      var m = MIN * (1 + SC * n), stip = m * 12, tred = m + VA, tfr = (stip + tred + VA * 12) / 13.5;
+      return [
+        { k: "Stipendio lordo", v: stip, c: "var(--blue)", d: "Retribuzione minima mensile 2026 fissata dal ministero del Lavoro, per 12 mensilità. Comprende la paga dei 26 giorni di ferie.", f: f2(m) + " € × 12" + (n ? " (minimo " + f2(MIN) + " € più " + n + " scatt" + (n > 1 ? "i" : "o") + " del 4%)" : "") },
+        { k: "Contributi Inps", v: ORE * INPS, c: "var(--blue-4)", d: "Tutele previdenziali e assistenziali della lavoratrice, pensione compresa. Oltre le 24 ore settimanali il contributo orario è fisso e non cresce con la paga.", f: fmt(ORE, 0) + " ore (54 × 52) × " + f2(INPS) + " €" },
+        { k: "Tredicesima", v: tred, c: "var(--blue-4)", d: "Mensilità aggiuntiva che comprende anche il valore convenzionale mensile di vitto e alloggio.", f: f2(m) + " € + " + f2(VA) + " €" },
+        { k: "Tfr", v: tfr, c: "var(--blue-4)", d: "Trattamento di fine rapporto maturato nell’anno e liquidato alla cessazione del rapporto.", f: "(" + f2(stip) + " + " + f2(tred) + " + " + f2(VA * 12) + " vitto e alloggio) ÷ 13,5" },
+        { k: "Cassa colf", v: ORE * CAS, c: "var(--blue-4)", d: "Contributo di assistenza contrattuale Cas.sa.colf: finanzia prestazioni sanitarie e assistenziali integrative.", f: fmt(ORE, 0) + " ore × " + f2(CAS) + " €" }
+      ];
+    }
+    var MAX = calc(7)[0].v;
+    var sum = function (a) { return d3.sum(a, function (r) { return r.v; }); };
+
+    var host = document.getElementById("voci"), tip = R.tooltip(host);
+    R.dismissOutside(host, function () { tip.hide(); });
+
+    function updateBig(phase) {
+      var data = calc(sc), tot = sum(data), d = monthly ? 12 : 1, el = d3.select("#big-num");
+      d3.select("#big-label").text((monthly ? "euro al mese, " + f0(tot) + " all’anno" : "euro all’anno, " + f0(tot / 12) + " al mese") + (sc ? ", con " + sc * 2 + " anni di servizio" : ""));
+      if (phase === "play") R.countUp(el, tot / d, f0, "play"); else el.text(f0(tot / d));
+    }
+
+    function showDet() {
+      var data = calc(sc), r = sel == null ? null : data[sel];
+      d3.select("#det").html(r ? '<div class="det"><b>' + r.k + "</b>" + r.d + "<em>Calcolo annuo: " + r.f + " = " + f2(r.v) + " €</em></div>" : "");
+      R.scheduleHeight();
+    }
+
+    function draw(W, phase) {
+      d3.select(host).selectAll("svg").remove();
+      var data = calc(sc), tot = sum(data), d = monthly ? 12 : 1, narrow = R.isNarrow(W);
+      var bh = 24, gap = narrow ? 34 : 14, labW = narrow ? 0 : 132, valW = 110;
+      var H = data.length * (bh + gap) + (narrow ? 0 : 0);
+      var x = d3.scaleLinear().domain([0, MAX]).range([0, W - labW - valW]);
+      var svg = d3.select(host).append("svg").attr("width", W).attr("height", H)
+        .attr("role", "img").attr("aria-label", "Costo annuo " + f0(tot) + " euro: stipendio " + f0(data[0].v) + ", contributi Inps " + f0(data[1].v) + ", tredicesima " + f0(data[2].v) + ", Tfr " + f0(data[3].v) + ", Cassa colf " + f0(data[4].v));
+      var g = svg.selectAll("g.row").data(data).join("g").attr("class", "row mark")
+        .attr("transform", function (r, i) { return "translate(0," + (i * (bh + gap) + (narrow ? 18 : 0)) + ")"; })
+        .attr("tabindex", 0).attr("role", "button").attr("aria-label", function (r) { return r.k + ": " + f0(r.v / d) + " euro"; })
+        .classed("is-dimmed", function (r, i) { return sel != null && sel !== i; });
+      g.append("rect").attr("class", "hit").attr("x", 0).attr("y", narrow ? -18 : -gap / 2).attr("width", W).attr("height", bh + gap);
+      g.append("text").attr("class", "series-label").attr("x", 0).attr("y", narrow ? -6 : bh / 2).attr("dy", narrow ? 0 : "0.35em").text(function (r) { return r.k; });
+      var bar = g.append("path").style("fill", function (r) { return r.c; });
+      var val = g.append("text").attr("class", "val-label").attr("y", bh / 2).attr("dy", "0.35em");
+      val.append("tspan").attr("class", "v");
+      val.append("tspan").attr("class", "val-label--muted").attr("dx", 6).text(function (r) { return R.pct(r.v / tot, 1); });
+      function set(t) {
+        bar.attr("d", function (r) { return R.barPathH(labW, 0, Math.max(2, x(r.v) * t), bh, 2); });
+        val.attr("x", function (r) { return labW + Math.max(2, x(r.v) * t) + 6; });
+        val.select(".v").text(function (r) { return f0(r.v / d * t); });
+      }
+      if (phase === "pre") set(0);
+      else if (phase === "play") d3.transition().duration(R.DUR).ease(R.EASE).tween("g", function () { return set; });
+      else set(1);
+
+      g.on("pointerenter", function (e, r) {
+        var i = data.indexOf(r);
+        g.classed("is-dimmed", function (_, j) { return j !== i; });
+        var p = d3.pointer(e, host);
+        tip.show(R.tipHTML({ title: r.k, value: f0(r.v / d) + " <small>euro " + (monthly ? "al mese" : "all’anno") + "</small>", rows: [["Quota del totale", R.pct(r.v / tot, 1)], [monthly ? "All’anno" : "Al mese", f0(monthly ? r.v : r.v / 12) + " €"]] }), p[0], p[1]);
+      }).on("pointerleave", function () {
+        tip.hide(); g.classed("is-dimmed", function (_, j) { return sel != null && sel !== j; });
+      }).on("click", function (e, r) {
+        var i = data.indexOf(r); sel = sel === i ? null : i; showDet(); g.classed("is-dimmed", function (_, j) { return sel != null && sel !== j; });
+      }).on("keydown", function (e, r) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); var i = data.indexOf(r); sel = sel === i ? null : i; showDet(); g.classed("is-dimmed", function (_, j) { return sel != null && sel !== j; }); }
+      });
+
+      updateBig(phase);
+    }
+    R.responsive(host, draw);
+
+    function redraw() { tip.hide(); draw(Math.floor(host.getBoundingClientRect().width), "static"); R.scheduleHeight(); showDet(); }
+
+    var bA = document.getElementById("bA"), bM = document.getElementById("bM");
+    function setP(m) { monthly = m; bA.setAttribute("aria-pressed", !m); bM.setAttribute("aria-pressed", m); redraw(); }
+    bA.onclick = function () { setP(false); }; bM.onclick = function () { setP(true); };
+    document.getElementById("sc").addEventListener("input", function (e) {
+      sc = +e.target.value;
+      document.getElementById("scv").textContent = sc ? sc + " scatt" + (sc > 1 ? "i" : "o") + " (" + sc * 2 + " anni)" : "nessuno scatto";
+      redraw();
+    });
+
+    var extra = [
+      ["Vitto e alloggio", "La famiglia deve garantire pasti e una sistemazione adeguata. Il valore convenzionale 2026 è " + f2(VA / 30) + " euro al giorno (" + f2(VA) + " al mese) e non coincide per forza con la spesa reale."],
+      ["Sostituzione per le ferie", "La badante ha diritto a 26 giorni di ferie retribuite all’anno: la paga è già nelle 12 mensilità, ma chi la sostituisce è una spesa in più."],
+      ["Riposi settimanali", "Spettano 36 ore di riposo a settimana. Se la persona assistita ha bisogno di assistenza continua serve una sostituzione."],
+      ["Straordinari", "Le ore in più hanno maggiorazioni diverse a seconda dell’orario e del giorno in cui si lavora."],
+      ["Scatti di anzianità", "Ogni due anni presso lo stesso datore di lavoro il minimo sale del 4%, fino a sette scatti. Si possono simulare con il cursore in alto."]
+    ];
+    d3.select("#extra").html(extra.map(function (e) { return "<details><summary>" + e[0] + "</summary><p>" + e[1] + "</p></details>"; }).join(""));
+    document.getElementById("extra").addEventListener("toggle", R.scheduleHeight, true);
+  }).catch(function (err) { R.fail(document.querySelector(".radar"), err); });
+})();
+</script>
+</body>
+</html>
